@@ -3,10 +3,40 @@ import { controls } from '../domain/controls'
 import { readState, writeState } from './storage'
 import { evaluate } from '../domain/analysis'
 import { validateFields } from './validation'
+import {
+  applyMergeRequest,
+  approvePaperLedger,
+  emptyMergeState,
+  normalizeMergeState,
+  parseMergeInput,
+  syncPaperItems,
+} from '../domain/merge'
+import type { MergeApplyResult } from '../domain/merge'
 import type { Item, Parameters, Role, Snapshot, State } from './types'
 
+export type MergeIncomingView = {
+  ok: boolean
+  message: string
+  requestId: string
+  repeated?: boolean
+  result?: MergeApplyResult
+}
+
+function freshState(): State {
+  return {
+    items: structuredClone(seedRecords),
+    runs: [],
+    handoffs: [],
+    role: 'operator',
+    merge: emptyMergeState(),
+  }
+}
+
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  const stored = readState()
+  let current: State = stored
+    ? { ...stored, merge: normalizeMergeState(stored.merge) }
+    : freshState()
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -65,6 +95,55 @@ export function createWorkspace() {
       if (current.handoffs.some(handoff => handoff.runId === runId)) return '这份记录已签发。'
       const handoffs = [{ runId, at: new Date().toISOString(), note: note.trim() }, ...current.handoffs]
       return commit({ ...current, handoffs })
+    },
+    /**
+     * 合并离线收卷包。requestId 由调用方在「重试同一合并」时复用；
+     * 首次调用可不传，由工作区生成。写入失败时 current 不变，重试安全。
+     */
+    mergeIncoming(input: unknown, requestId?: string): MergeIncomingView {
+      if (current.role !== 'operator') {
+        return { ok: false, message: '当前身份仅可查看原始记录；请切换到录入员合并离线收卷。', requestId: '' }
+      }
+      const { packets, errors } = parseMergeInput(input)
+      if (!packets.length) {
+        return { ok: false, message: errors.join('；') || '未识别到任何收卷记录。', requestId: '' }
+      }
+      const rid = requestId && requestId.trim() ? requestId.trim() : crypto.randomUUID()
+      const { state: nextMerge, result } = applyMergeRequest(current.merge, packets, rid, new Date().toISOString())
+      if (result.fatal) return { ok: false, message: result.fatal, requestId: rid, result }
+
+      const items = syncPaperItems(current.items, nextMerge.papers)
+      const storageError = commit({ ...current, merge: nextMerge, items })
+      if (storageError) return { ok: false, message: storageError, requestId: rid, result }
+
+      if (result.repeated) {
+        return {
+          ok: true, repeated: true, requestId: rid, result,
+          message: `同一合并请求已处理过，重试沿用首次核定的合并结果，未重复计分（台账内 ${nextMerge.papers.length} 张卷）。`,
+        }
+      }
+      const skipped = result.duplicatePacketIds.length
+      const locked = result.stale.length
+      const detail = [
+        `本次受理 ${result.appliedPacketIds.length} 个收卷包`,
+        `归并后 ${nextMerge.papers.length} 张卷，每张卷在判读记录中只占一份`,
+        skipped ? `${skipped} 个重复收卷包已跳过` : '',
+        locked ? `拦截 ${locked} 条核定后的乱序旧记录，仍用核定数` : '',
+      ].filter(Boolean).join('；')
+      return { ok: true, requestId: rid, result, message: `合并完成：${detail}。请在下方逐卷核对采用联与差异。` }
+    },
+    approvePaper(paperId: string): string {
+      if (current.role !== 'reviewer') return '请切换到复核员后核定采用联。'
+      const { state: nextMerge, error } = approvePaperLedger(current.merge, paperId, '复核员', new Date().toISOString())
+      if (error) return error
+      const items = syncPaperItems(current.items, nextMerge.papers)
+      return commit({ ...current, merge: nextMerge, items })
+    },
+    resetMerge(): string {
+      if (current.role !== 'operator') return '请切换到录入员后重置合并演练。'
+      const merge = emptyMergeState()
+      const items = current.items.filter(item => !item.id.startsWith('paper:'))
+      return commit({ ...current, merge, items })
     },
   }
 }

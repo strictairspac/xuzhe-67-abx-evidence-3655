@@ -1,0 +1,79 @@
+/* 离线收卷合并面板与卷卡片 */
+.merge-panel { margin-bottom: 20px; }
+.merge-head { display: grid; gap: 14px; }
+.merge-head-copy p { margin-bottom: 0; max-width: 92ch; }
+.merge-head-copy strong { color: var(--fg); font-weight: 600; }
+.merge-toolbar { gap: 10px; }
+.merge-toolbar .app-button { min-height: 38px; padding-inline: 13px !important; font-size: 13px; }
+.merge-role-hint { margin: 0; font-size: 13px; color: var(--warn); }
+
+.merge-notice {
+  margin: 14px 0 0; padding: 10px 14px; font-size: 14px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); border-radius: 2px;
+}
+.merge-notice.ok { border-color: color-mix(in oklab, var(--good) 45%, var(--line)); color: var(--good); }
+.merge-notice.err { border-color: color-mix(in oklab, var(--warn) 55%, var(--line)); color: var(--warn); }
+
+.merge-json { margin-top: 14px; border: 1px solid var(--line); background: var(--bg); padding: 10px 14px; }
+.merge-json summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.merge-json textarea { margin-top: 10px; font-family: var(--code); font-size: 12.5px; line-height: 1.55; min-height: 120px; }
+
+.merge-empty { margin-top: 16px; }
+
+.merge-papers { display: grid; gap: 18px; margin-top: 18px; }
+.merge-card {
+  border: 1px solid var(--line); background: var(--bg); padding: clamp(15px, 1.8vw, 22px);
+  display: grid; gap: 14px;
+}
+.merge-card.is-approved { border-color: color-mix(in oklab, var(--good) 55%, var(--line)); }
+.merge-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.merge-card-title h3 { margin-bottom: 4px; font-size: 18px; }
+.merge-paper-id { font: 600 12px var(--code); color: var(--muted); margin-left: 8px; }
+.merge-listener { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.merge-same-name { color: var(--warn); font-weight: 600; }
+.merge-comparison { color: var(--muted); }
+
+.merge-score {
+  display: grid; gap: 3px; padding: 13px 16px; border-left: 4px solid var(--accent);
+  background: var(--panel-strong);
+}
+.merge-card.is-approved .merge-score { border-left-color: var(--good); }
+.merge-score-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.merge-score-number { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.merge-score small { color: var(--muted); }
+
+.merge-stub-table table { font-size: 13.5px; }
+.merge-stub-table tr.is-adopted td, .merge-stub-table tr.is-adopted th {
+  background: color-mix(in oklab, var(--accent) 12%, var(--panel));
+}
+.merge-stub-table tr.is-adopted th { border-left: 3px solid var(--accent); }
+.record-paper-tag { margin-left: 8px; vertical-align: middle; }
+
+.merge-diff { border-top: 1px dashed var(--line); padding-top: 12px; }
+.merge-diff h4 { margin-bottom: 8px; font-size: 15px; }
+.merge-diff-list { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--fg); }
+.merge-diff-list li.diff-changed { font-weight: 600; color: var(--warn); }
+.merge-discrepancy, .merge-rationale { font-size: 14px; margin: 6px 0; }
+.merge-rationale { color: var(--muted); }
+.merge-stale {
+  margin: 8px 0 0; padding: 9px 12px; font-size: 13px; color: var(--warn);
+  border: 1px solid color-mix(in oklab, var(--warn) 45%, var(--line)); background: color-mix(in oklab, var(--warn) 7%, var(--panel));
+}
+.merge-pending { margin: 8px 0 0; font-size: 13px; color: var(--warn); }
+.merge-card-actions { margin-top: 0; }
+.merge-approved-meta { color: var(--good); font-weight: 600; }
+
+.merge-events-panel { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.merge-events-panel h3 { font-size: 15px; }
+.merge-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.merge-events li {
+  display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: baseline;
+  font-size: 13px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line);
+}
+.merge-event-time { font-family: var(--code); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.merge-event-message { color: var(--fg); overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  .merge-events li { grid-template-columns: 1fr; gap: 4px; }
+  .merge-card-head { flex-direction: column; }
+}

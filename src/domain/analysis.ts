@@ -1,4 +1,5 @@
 import type { Finding, Item, Parameters, Result } from '../core/types'
+import { deduplicatePaperItems } from './merge'
 
 type Counts = { valid: number; correct: number; omitted: number }
 type Evidence = Counts & { group: string; raw: number; adjusted: number }
@@ -37,7 +38,9 @@ export function evaluate(items: Item[], p: Parameters): Result {
 
   const groups = new Map<string, Counts>()
   const issues: Finding[] = []
-  for (const item of items) {
+  // 同一卷（paperId）在判读时只算一份：合并台账正常只派生一条答卷，
+  // 这里再兜底去重，防止乱序/重试留下的重复卷记录被合计两次。
+  for (const item of deduplicatePaperItems(items)) {
     const group = String(item.values.comparison).trim()
     const valid = Number(item.values.valid)
     const correct = Number(item.values.correct)
